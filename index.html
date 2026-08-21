@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sorteador Anônimo de Cores | ColorSecret</title>
+  <meta name="description" content="Sorteie cores padrões secretamente entre participantes. Envie anonimamente por link, WhatsApp, QR Code ou no modo presencial Pass & Play.">
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Canvas de Fundo de Partículas Otimizado -->
+  <canvas id="bgCanvas"></canvas>
+
+  <div class="app-container">
+    <!-- Cabeçalho -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M12 2a7 7 0 1 0 7 7"></path>
+            <circle cx="12" cy="12" r="3" fill="currentColor"></circle>
+          </svg>
+        </div>
+        <div>
+          <h1>ColorSecret</h1>
+          <p class="subtitle">Sorteio Anônimo de Cores Padrões</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btnSoundToggle" class="btn-icon" title="Alternar Sons">
+          <span class="icon">🔊</span>
+        </button>
+        <button id="btnAdminMaster" class="btn-secondary btn-sm">
+          <span>🔒 Gabarito Master</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Indicador de Etapas -->
+    <nav class="stepper">
+      <div class="step active" id="stepIndicator1">
+        <span class="step-num">1</span>
+        <span class="step-label">Configuração</span>
+      </div>
+      <div class="step-line" id="stepLine1"></div>
+      <div class="step" id="stepIndicator2">
+        <span class="step-num">2</span>
+        <span class="step-label">Sorteio & Entrega</span>
+      </div>
+    </nav>
+
+    <!-- PAINEL 1: CONFIGURAÇÃO DE PARTICIPANTES E CORES -->
+    <main id="configPanel" class="panel active">
+      <div class="grid-2col">
+        <!-- Coluna 1: Participantes -->
+        <section class="card glass-card">
+          <div class="card-header">
+            <h2>👥 Participantes (Y)</h2>
+            <span class="badge" id="participantCountBadge">0 pessoas</span>
+          </div>
+          
+          <div class="form-group">
+            <label for="inputParticipants">Nomes dos participantes (separados por vírgula ou linha):</label>
+            <textarea id="inputParticipants" rows="5" placeholder="Ex: Ana, Bruno, Carla, Diego, Elena, Gabriel..."></textarea>
+          </div>
+
+          <div class="preset-buttons">
+            <button type="button" id="btnPresetNames5" class="btn-chip">+ 5 Nomes</button>
+            <button type="button" id="btnPresetNames8" class="btn-chip">+ 8 Nomes</button>
+            <button type="button" id="btnClearParticipants" class="btn-chip btn-chip-danger">Limpar</button>
+          </div>
+        </section>
+
+        <!-- Coluna 2: Cores Padrões -->
+        <section class="card glass-card">
+          <div class="card-header">
+            <h2>🎨 Cores Padrões (X)</h2>
+            <span class="badge" id="colorCountBadge">0 ativas</span>
+          </div>
+
+          <p class="text-muted text-sm margin-bottom-sm">Clique nas cores abaixo para ativá-las ou desativá-las no sorteio:</p>
+
+          <!-- Seletor de Cores Padrões com Chips Interativos -->
+          <div class="standard-colors-grid" id="standardColorsGrid">
+            <!-- Renderizado dinamicamente via JS (Vermelho, Azul, Verde, Amarelo, Roxo, Laranja, Rosa, Ciano, Marrom, Grafite) -->
+          </div>
+
+          <div class="palette-quick-actions margin-top-md">
+            <button type="button" id="btnSelectAllColors" class="btn-chip">Selecionar Todas</button>
+            <button type="button" id="btnSelectBasic4Colors" class="btn-chip">Básicas (4 Cores)</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Configurações de Regra de Distribuição -->
+      <section class="card glass-card margin-top-md">
+        <div class="card-header">
+          <h2>⚙️ Regras de Distribuição</h2>
+        </div>
+        <div class="rules-grid">
+          <label class="radio-card active" id="ruleBalancedLabel">
+            <input type="radio" name="drawRule" value="balanced" checked>
+            <div class="radio-content">
+              <strong>Equilibrado (Divisão Igual)</strong>
+              <p>As cores são distribuídas em proporção igual entre os participantes.</p>
+            </div>
+          </label>
+
+          <label class="radio-card" id="ruleRandomLabel">
+            <input type="radio" name="drawRule" value="random">
+            <div class="radio-content">
+              <strong>100% Aleatório Livre</strong>
+              <p>Cada participante recebe uma cor sorteada aleatoriamente.</p>
+            </div>
+          </label>
+        </div>
+      </section>
+
+      <!-- Ação Principal -->
+      <div class="action-footer">
+        <button id="btnPerformDraw" class="btn-primary btn-hero">
+          <span class="btn-sparkle">✨</span> REALIZAR SORTEIO ANÔNIMO <span class="btn-sparkle">✨</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- PAINEL 2: RESULTADOS & ENTREGA ANÔNIMA -->
+    <main id="resultPanel" class="panel">
+      <div class="result-header card glass-card">
+        <div>
+          <h2>🎉 Sorteio Concluído!</h2>
+          <p>Envie as cores anonimamente ou use o modo presencial.</p>
+        </div>
+        <div class="result-header-buttons">
+          <button id="btnRedraw" class="btn-secondary">
+            🔄 Refazer Sorteio
+          </button>
+          <button id="btnBackConfig" class="btn-outline">
+            ⚙️ Editar Lista
+          </button>
+        </div>
+      </div>
+
+      <!-- Seletor de Modo de Revelação -->
+      <div class="delivery-tabs">
+        <button class="delivery-tab active" data-mode="pass">
+          📱 Modo Presencial (Pass & Play)
+        </button>
+        <button class="delivery-tab" data-mode="links">
+          🔗 Links & WhatsApp
+        </button>
+        <button class="delivery-tab" data-mode="qr">
+          📷 QR Codes Fáceis
+        </button>
+      </div>
+
+      <!-- MODO 1: PASS AND PLAY (CARD DE MENSAGEM OCULTA) -->
+      <section id="modePassPanel" class="delivery-content active">
+        <div class="alert-box">
+          <span class="alert-icon">💡</span>
+          <div>
+            <strong>Como funciona no Modo Presencial:</strong>
+            <p>Passe o celular para a pessoa correspondente. Ela clica no próprio nome, toca para ver a cor em segredo e depois oculta antes de passar o aparelho!</p>
+          </div>
+        </div>
+
+        <div class="participants-cards-grid" id="passCardsGrid">
+          <!-- Renderizado via JS -->
+        </div>
+      </section>
+
+      <!-- MODO 2: LINKS INDIVIDUAIS E WHATSAPP -->
+      <section id="modeLinksPanel" class="delivery-content">
+        <div class="alert-box">
+          <span class="alert-icon">📲</span>
+          <div>
+            <strong>Envio Individual Remoto:</strong>
+            <p>Cada link abaixo contém apenas a cor do participante sorteado. Ninguém descobre a cor dos outros!</p>
+          </div>
+        </div>
+
+        <div class="links-list" id="linksListContainer">
+          <!-- Renderizado via JS -->
+        </div>
+      </section>
+
+      <!-- MODO 3: QR CODES -->
+      <section id="modeQRPanel" class="delivery-content">
+        <div class="alert-box">
+          <span class="alert-icon">📷</span>
+          <div>
+            <strong>Escaneie para Revelar:</strong>
+            <p>Cada pessoa pode apontar a câmera do celular para o seu QR Code correspondente e abrir o resultado na própria tela.</p>
+          </div>
+        </div>
+
+        <div class="qr-grid" id="qrGridContainer">
+          <!-- Renderizado via JS -->
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- DIÁLOGO / MODAL: PRESENCIAL REVELAR COR (PASS & PLAY) -->
+  <dialog id="modalPassReveal" class="custom-modal">
+    <div class="modal-content glass-card-dialog">
+      <!-- Tela de Bloqueio de Privacidade -->
+      <div id="privacyScreen" class="privacy-screen">
+        <div class="privacy-icon">🔒</div>
+        <h2>Passe o celular para:</h2>
+        <h1 id="privacyTargetName" class="user-highlight-name">...</h1>
+        <p>Apenas <strong><span id="privacyTargetNameSub">...</span></strong> deve estar olhando para a tela!</p>
+        
+        <div class="hold-action-area margin-top-lg">
+          <button type="button" id="btnRevealSecret" class="btn-primary btn-pulse">
+            👁️ Revelar Minha Cor Secreta
+          </button>
+        </div>
+        <button type="button" id="btnClosePrivacyModal" class="btn-text margin-top-md">Cancelar / Voltar</button>
+      </div>
+
+      <!-- Tela da Cor Revelada -->
+      <div id="revealedScreen" class="revealed-screen hidden">
+        <span class="confetti-badge">🎉 SUA COR SORTEADA</span>
+        <h2 id="revealedUserName">...</h2>
+        
+        <div class="color-reveal-card-wrapper">
+          <div class="color-reveal-card" id="colorCardBox">
+            <div class="color-sample-circle" id="colorCircleDisplay"></div>
+            <h1 id="colorNameDisplay">Cor</h1>
+            <span class="color-hex-badge" id="colorHexDisplay">#000000</span>
+          </div>
+        </div>
+
+        <p class="secret-warning">🤫 Mantenha em segredo! Não deixe os outros verem.</p>
+
+        <button type="button" id="btnHideAndCloseSecret" class="btn-primary btn-hero margin-top-lg">
+          🔒 Ocultar e Concluir
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- DIÁLOGO / MODAL: REVELAÇÃO DE LINK REMOTO (SE ACESSADO VIA HASH #reveal=...) -->
+  <dialog id="modalRemoteReveal" class="custom-modal">
+    <div class="modal-content glass-card-dialog">
+      <div class="remote-reveal-box">
+        <span class="confetti-badge">✨ SEU RESULTADO SECRETO ✨</span>
+        <p class="remote-welcome">Olá, <strong id="remoteParticipantName">...</strong>! Sua cor sorteada é:</p>
+
+        <div class="color-reveal-card" id="remoteColorCardBox">
+          <div class="color-sample-circle" id="remoteColorCircle"></div>
+          <h1 id="remoteColorName">...</h1>
+          <span class="color-hex-badge" id="remoteColorHex">#000000</span>
+        </div>
+
+        <p class="secret-warning">🔒 Esta cor foi atribuída anonimamente só para você!</p>
+        
+        <button type="button" id="btnCloseRemoteModal" class="btn-primary margin-top-lg">
+          Entendido 👍
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- DIÁLOGO / MODAL: GABARITO MASTER (ADMIN) -->
+  <dialog id="modalAdmin" class="custom-modal">
+    <div class="modal-content glass-card-dialog">
+      <div class="modal-header">
+        <h2>🔑 Gabarito Master de Resultados</h2>
+        <button type="button" class="btn-close" id="btnCloseAdminModal">&times;</button>
+      </div>
+      
+      <!-- Entrada de PIN se não autenticado -->
+      <div id="adminAuthBox" class="admin-auth">
+        <p>Insira a senha master do organizador (Padrão: <strong>1234</strong>):</p>
+        <div class="pin-input-group">
+          <input type="password" id="inputAdminPin" placeholder="PIN" maxlength="6">
+          <button type="button" id="btnAuthAdmin" class="btn-primary">Entrar</button>
+        </div>
+      </div>
+
+      <!-- Tabela de Resultados do Admin -->
+      <div id="adminResultsBox" class="admin-results hidden">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Participante</th>
+              <th>Cor Atribuída</th>
+              <th>Hex / Amostra</th>
+            </tr>
+          </thead>
+          <tbody id="adminTableBody">
+            <!-- Renderizado via JS -->
+          </tbody>
+        </table>
+        <div class="admin-actions margin-top-md">
+          <button type="button" id="btnExportCSV" class="btn-secondary btn-sm">📥 Exportar em Lista (TXT)</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
