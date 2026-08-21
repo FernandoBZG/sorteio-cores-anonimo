@@ -241,6 +241,10 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('input[name="drawRule"]').forEach(radio => {
     radio.addEventListener('change', (e) => {
       state.activeRule = e.target.value;
+      document.querySelectorAll('.rules-grid .radio-card').forEach(card => {
+        const input = card.querySelector('input[name="drawRule"]');
+        card.classList.toggle('active', !!(input && input.checked));
+      });
       playSound('click');
     });
   });
